@@ -641,10 +641,11 @@ def write_daily_snapshots(db: Session, as_of: date) -> int:
                 previous_snapshot.day,
                 as_of,
             )
-            daily_return = (
-                (equity - capital_flow) / D(previous_snapshot.account_equity)
-                - Decimal("1")
-            )
+            start_capital = D(previous_snapshot.account_equity) + capital_flow
+            if start_capital > ZERO:
+                daily_return = equity / start_capital - Decimal("1")
+            else:
+                daily_return = ZERO
         else:
             daily_return = ZERO
 
