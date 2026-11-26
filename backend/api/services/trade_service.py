@@ -10,7 +10,7 @@ Important accounting rules:
   `execution_prices` mapping is supplied by trusted internal code/tests.
 * Long buys consume cash at execution price.
 * Long sells add sale proceeds to cash and realize P&L against average cost.
-* Opening/adding a short locks 20% initial margin and does not credit the
+* Opening/adding a short locks 30% initial margin and does not credit the
   short-sale proceeds to spendable cash.
 * Covering a short releases proportional margin and realizes
   (entry - cover_price) * covered_quantity.

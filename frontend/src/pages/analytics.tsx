@@ -6,10 +6,10 @@ import {
   AnalyticsChartCard,
   AnalyticsMetricCards,
   BenchmarkComparisonChart,
+  CumulativeAlphaChart,
   DrawdownVolatilityChart,
   HorizontalBarChart,
   MonthlyReturnsHeatmap,
-  PortfolioPnlChart,
   RiskReturnScatter,
   TradePnlChart,
 } from "../components/Analytics/AnalyticsCharts";
@@ -89,7 +89,6 @@ function AnalyticsPage() {
   });
   const { openTrade } = useTradeModal();
   const [benchmarkRange, setBenchmarkRange] = useState<AnalyticsRangeKey>("6M");
-  const [portfolioRange, setPortfolioRange] = useState<AnalyticsRangeKey>("6M");
   const [riskRange, setRiskRange] = useState<AnalyticsRangeKey>("6M");
   const [alphaRange, setAlphaRange] = useState<AnalyticsRangeKey>("6M");
   const cachedAnalytics = getCachedAnalyticsData();
@@ -109,10 +108,6 @@ function AnalyticsPage() {
   const benchmarkSeries = useMemo(
     () => analyticsData?.performanceSeries?.[benchmarkRange] ?? [],
     [analyticsData?.performanceSeries, benchmarkRange]
-  );
-  const portfolioSeries = useMemo(
-    () => analyticsData?.performanceSeries?.[portfolioRange] ?? [],
-    [analyticsData?.performanceSeries, portfolioRange]
   );
   const riskSeries = useMemo(
     () => analyticsData?.performanceSeries?.[riskRange] ?? [],
@@ -145,15 +140,6 @@ function AnalyticsPage() {
         (p) => (p.portfolio ?? 0) !== 0 || (p.benchmark ?? 0) !== 0
       ),
     [benchmarkSeries]
-  );
-
-  const hasPortfolioSeries = useMemo(
-    () =>
-      portfolioSeries.length > 0 &&
-      portfolioSeries.some(
-        (p) => (p.portfolio ?? 0) !== 0 || (p.pnl ?? 0) !== 0
-      ),
-    [portfolioSeries]
   );
 
   const hasSectorAllocation = useMemo(
@@ -303,7 +289,7 @@ function AnalyticsPage() {
           const isEmpty =
             !data ||
             ((!data.stockAllocation || data.stockAllocation.length === 0) &&
-             (!data.sectorAllocation || data.sectorAllocation.length === 0));
+              (!data.sectorAllocation || data.sectorAllocation.length === 0));
 
           if (isEmpty) {
             setAnalyticsStatus("empty");
@@ -355,11 +341,10 @@ function AnalyticsPage() {
   useEffect(() => {
     console.debug("[AnalyticsPage] Chart ranges changed", {
       benchmarkRange,
-      portfolioRange,
       riskRange,
       alphaRange,
     });
-  }, [alphaRange, benchmarkRange, portfolioRange, riskRange]);
+  }, [alphaRange, benchmarkRange, riskRange]);
 
   const handleLogout = async () => {
     await logoutUser({ redirectTo: "/login" });
@@ -467,91 +452,7 @@ function AnalyticsPage() {
             </AnalyticsChartCard>
           )}
 
-          {hasPortfolioSeries && (
-            <AnalyticsChartCard
-              title="Portfolio Value / P&L"
-              eyebrow="Growth"
-              actions={
-                <ChartRangeSwitcher
-                  range={portfolioRange}
-                  onRangeChange={setPortfolioRange}
-                  label="Portfolio value time range"
-                />
-              }
-            >
-              <PortfolioPnlChart points={portfolioSeries} />
-            </AnalyticsChartCard>
-          )}
-
-          {hasSectorAllocation && (
-            <AnalyticsChartCard title="Sector Allocation" eyebrow="Composition">
-              <AllocationChart points={analyticsData.sectorAllocation} />
-            </AnalyticsChartCard>
-          )}
-
-          {hasStockAllocation && (
-            <AnalyticsChartCard
-              title="Stock Allocation"
-              eyebrow="Concentration"
-              actions={<span className="analytics-total-badge">Total {stockAllocationTotal}%</span>}
-            >
-              <HorizontalBarChart points={analyticsData.stockAllocation} showTotal />
-            </AnalyticsChartCard>
-          )}
-
-          {hasPnlByStock && (
-            <AnalyticsChartCard title="P&L by Stock" eyebrow="Contribution">
-              <HorizontalBarChart points={analyticsData.pnlByStock} valueSuffix="" />
-            </AnalyticsChartCard>
-          )}
-
-          {hasRiskSeries && (
-            <AnalyticsChartCard
-              title="Drawdown & Rolling Volatility"
-              eyebrow="Risk"
-              wide
-              actions={
-                <ChartRangeSwitcher
-                  range={riskRange}
-                  onRangeChange={setRiskRange}
-                  label="Risk analytics time range"
-                />
-              }
-            >
-              <DrawdownVolatilityChart points={riskSeries} />
-            </AnalyticsChartCard>
-          )}
-
-          {hasRiskByStock && (
-            <AnalyticsChartCard title="Risk vs Return by Stock" eyebrow="Advanced risk">
-              <RiskReturnScatter points={analyticsData.riskByStock} />
-            </AnalyticsChartCard>
-          )}
-
-          {hasReturnDistribution && (
-            <AnalyticsChartCard title="Daily Return Distribution" eyebrow="Distribution">
-              <HorizontalBarChart points={analyticsData.returnDistribution} valueSuffix=" days" />
-            </AnalyticsChartCard>
-          )}
-
-          {hasTradingMetrics && (
-            <AnalyticsChartCard title="Trading Performance" eyebrow="Trades">
-              <AnalyticsMetricCards metrics={analyticsData.tradingMetrics} />
-            </AnalyticsChartCard>
-          )}
-
-          {hasTradePnl && (
-            <AnalyticsChartCard title="Cumulative P&L by Trade" eyebrow="Consistency">
-              <TradePnlChart tradePnl={analyticsData.tradePnl} />
-            </AnalyticsChartCard>
-          )}
-
-          {hasMonthlyReturns && (
-            <AnalyticsChartCard title="Monthly Returns Heatmap" eyebrow="Seasonality">
-              <MonthlyReturnsHeatmap months={analyticsData.monthlyReturns} />
-            </AnalyticsChartCard>
-          )}
-
+          {/* Row 2: Strategy Trends (Alpha & Drawdown/Volatility) */}
           {hasAlphaSeries && (
             <AnalyticsChartCard
               title="Cumulative Alpha"
@@ -564,13 +465,110 @@ function AnalyticsPage() {
                 />
               }
             >
-              <PortfolioPnlChart
-                points={alphaSeries.map((point) => ({
-                  ...point,
-                  portfolio: point.alpha ?? 0,
-                  pnl: point.alpha ?? 0,
-                }))}
+              <CumulativeAlphaChart
+                points={alphaSeries}
+                xAxisTitle="Timeline / Trading Date"
+                yAxisTitle="Cumulative Alpha (% Outperformance vs NIFTY 50)"
               />
+            </AnalyticsChartCard>
+          )}
+
+          {hasRiskSeries && (
+            <AnalyticsChartCard
+              title="Drawdown & Rolling Volatility"
+              eyebrow="Risk"
+              actions={
+                <ChartRangeSwitcher
+                  range={riskRange}
+                  onRangeChange={setRiskRange}
+                  label="Risk analytics time range"
+                />
+              }
+            >
+              <DrawdownVolatilityChart points={riskSeries} />
+            </AnalyticsChartCard>
+          )}
+
+          {/* Row 3: Holdings & Contribution (Twin Horizontal Bar Charts) */}
+          {hasStockAllocation && (
+            <AnalyticsChartCard
+              title="Stock Allocation"
+              eyebrow="Concentration"
+              actions={<span className="analytics-total-badge">Total {stockAllocationTotal}%</span>}
+              bodyClassName="dynamic-bar-body"
+              bodyStyle={{ height: `${Math.max(320, (analyticsData.stockAllocation?.length ?? 0) * 44)}px` }}
+            >
+              <HorizontalBarChart
+                points={analyticsData.stockAllocation}
+                showTotal
+                xAxisTitle="Allocation Weight (%)"
+                yAxisTitle="Stock Symbol"
+              />
+            </AnalyticsChartCard>
+          )}
+
+          {hasPnlByStock && (
+            <AnalyticsChartCard
+              title="P&L by Stock"
+              eyebrow="Contribution"
+              bodyClassName="dynamic-bar-body"
+              bodyStyle={{ height: `${Math.max(320, (analyticsData.pnlByStock?.length ?? 0) * 44)}px` }}
+            >
+              <HorizontalBarChart
+                points={analyticsData.pnlByStock}
+                valueSuffix=""
+                xAxisTitle="Unrealized Profit / Loss (₹)"
+                yAxisTitle="Stock Symbol"
+              />
+            </AnalyticsChartCard>
+          )}
+
+          {/* Row 4: Macro Composition & Asset Risk Mapping */}
+          {hasSectorAllocation && (
+            <AnalyticsChartCard title="Sector Allocation" eyebrow="Composition">
+              <AllocationChart points={analyticsData.sectorAllocation} />
+            </AnalyticsChartCard>
+          )}
+
+          {hasRiskByStock && (
+            <AnalyticsChartCard title="Risk vs Return by Stock" eyebrow="Advanced risk">
+              <RiskReturnScatter points={analyticsData.riskByStock} />
+            </AnalyticsChartCard>
+          )}
+
+          {/* Row 5: Trading Execution & Discipline */}
+          {hasTradingMetrics && (
+            <AnalyticsChartCard title="Trading Performance" eyebrow="Trades">
+              <AnalyticsMetricCards metrics={analyticsData.tradingMetrics} />
+            </AnalyticsChartCard>
+          )}
+
+          {hasTradePnl && (
+            <AnalyticsChartCard title="Cumulative P&L by Trade" eyebrow="Consistency">
+              <TradePnlChart tradePnl={analyticsData.tradePnl} />
+            </AnalyticsChartCard>
+          )}
+
+          {/* Row 6: Return Characteristics & Seasonality */}
+          {hasReturnDistribution && (
+            <AnalyticsChartCard
+              title="Trade Return Distribution"
+              eyebrow="Distribution"
+              bodyClassName="dynamic-bar-body"
+              bodyStyle={{ height: `${Math.max(280, (analyticsData.returnDistribution?.length ?? 0) * 40)}px` }}
+            >
+              <HorizontalBarChart
+                points={analyticsData.returnDistribution}
+                valueSuffix=" trades"
+                xAxisTitle="Number of Trades (Count)"
+                yAxisTitle="Trade Return Bracket (%)"
+              />
+            </AnalyticsChartCard>
+          )}
+
+          {hasMonthlyReturns && (
+            <AnalyticsChartCard title="Monthly Returns Heatmap" eyebrow="Seasonality">
+              <MonthlyReturnsHeatmap months={analyticsData.monthlyReturns} />
             </AnalyticsChartCard>
           )}
         </section>

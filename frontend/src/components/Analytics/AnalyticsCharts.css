@@ -81,6 +81,33 @@
   min-width: 0;
 }
 
+.analytics-chart-body.dynamic-bar-body {
+  height: auto;
+  min-height: clamp(18rem, 26vw, 24rem);
+  max-height: 38rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 0.35rem;
+}
+
+.analytics-chart-body.dynamic-bar-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.analytics-chart-body.dynamic-bar-body::-webkit-scrollbar-track {
+  background: rgba(11, 20, 38, 0.4);
+  border-radius: 4px;
+}
+
+.analytics-chart-body.dynamic-bar-body::-webkit-scrollbar-thumb {
+  background: var(--analytics-border, rgba(148, 163, 184, 0.3));
+  border-radius: 4px;
+}
+
+.analytics-chart-body.dynamic-bar-body::-webkit-scrollbar-thumb:hover {
+  background: var(--analytics-muted, rgba(148, 163, 184, 0.5));
+}
+
 .analytics-chart-card.wide .analytics-chart-body {
   height: clamp(18rem, 28vw, 27rem);
 }
@@ -143,8 +170,8 @@
     flex-direction: column;
   }
 
-  .analytics-chart-body,
-  .analytics-chart-card.wide .analytics-chart-body {
+  .analytics-chart-body:not(.dynamic-bar-body),
+  .analytics-chart-card.wide .analytics-chart-body:not(.dynamic-bar-body) {
     height: 17rem;
   }
 

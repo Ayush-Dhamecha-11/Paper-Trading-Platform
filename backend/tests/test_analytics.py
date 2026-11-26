@@ -8,6 +8,7 @@ import pytest
 import api.services.analytics_helper as analytics_helper
 from api.services.analytics_helper import (
     build_performance_series,
+    build_return_distribution,
     build_summary,
     build_trading_metrics,
     compute_annualized_return_pct,
@@ -98,6 +99,21 @@ def test_winning_trades_without_losses_have_infinite_profit_factor():
 
     assert metrics[3]["value"] == "∞"
     assert metrics[2]["value"] == "N/A"
+
+
+def test_return_distribution_counts_closed_trades_not_days_and_includes_three_percent():
+    trades = [
+        {"pnl": 0.5, "avg_cost_at_exit": 100.0, "quantity": 1}
+        for _ in range(37)
+    ]
+    trades.append({"pnl": 3.0, "avg_cost_at_exit": 100.0, "quantity": 1})
+
+    distribution = build_return_distribution(trades)
+    counts = {point["label"]: point["value"] for point in distribution}
+
+    assert counts["0 to 1%"] == 37
+    assert counts["3%+"] == 1
+    assert sum(counts.values()) == len(trades)
 
 
 def test_performance_series_uses_cash_flow_adjusted_returns():

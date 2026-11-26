@@ -7,7 +7,7 @@ using pre-computed performanceSeries for all 6 AnalyticsRangeKey values
 ("1W","1M","3M","6M","1Y","ALL"). Response shape matches
 frontend/src/data/analyticsData.ts's `AnalyticsData` type field-for-field.
 
-All computation logic lives in api/services/analytics_service.py - this
+All computation logic lives in api/services/analytics_helper.py - this
 file only orchestrates: load portfolio -> load raw data -> call service
 functions -> assemble the response.
 """

@@ -7,8 +7,7 @@ in and returns plain structures out.
 
 Data sources:
     PortfolioSnapshot  - one row/day/portfolio, written by the daily cron
-                         (jobs/daily_pipeline.py, snapshot step not yet
-                         built). Powers every time-series chart:
+                         (jobs/cron_job.py). Powers every time-series chart:
                          portfolio value, alpha, drawdown, volatility,
                          monthly returns.
     Order              - flat buy/sell log. Powers realized trade P&L
@@ -25,11 +24,9 @@ Data sources:
                          symbol, no added network latency or external
                          dependency on every /api/analytics request.
 
-Until PortfolioSnapshot has real history (i.e. a brand new
-portfolio, or before the snapshot step is built), every time-series
-function below returns an empty list rather than raising - the frontend
-charts just render blank, which is correct behaviour for "no data yet,"
-not an error state.
+Until a portfolio has snapshots, every time-series function below returns
+an empty list rather than raising - the frontend charts render blank, which
+is correct behaviour for "no data yet," not an error state.
 """
 
 import logging
@@ -451,27 +448,36 @@ def build_trading_metrics(trades: list[dict]) -> list[dict]:
 
 def build_return_distribution(trades: list[dict]) -> list[dict]:
     """
-    Histogram of trade returns (%) into fixed buckets, matching
-    DUMMY_ANALYTICS_DATA's -3%..+3% bucket layout.
+    Histogram of trade returns (%) into fixed percentage ranges.
+    Returns are calculated using PnL / (avg_cost_at_exit * quantity).
     """
-    buckets = [-3, -2, -1, 0, 1, 2, 3]
-    labels = ["-3%", "-2%", "-1%", "0%", "+1%", "+2%", "+3%"]
-    counts = [0] * len(buckets)
+    returns = []
 
     for t in trades:
         cost = t["avg_cost_at_exit"] * t["quantity"]
         if cost <= 0:
             continue
-        return_pct = (t["pnl"] / cost) * 100
-        # clamp into the nearest bucket rather than dropping outliers -
-        # keeps the histogram's total count matching len(trades)
-        idx = min(range(len(buckets)), key=lambda i: abs(buckets[i] - return_pct))
-        counts[idx] += 1
 
-    colors = ["#f56b6b", "#f56b6b", "#f5b942", "#24c6dc", "#20d89b", "#20d89b", "#20d89b"]
+        return_pct = (t["pnl"] / cost) * 100
+        returns.append(return_pct)
+
+    edges = [-float("inf"), -3, -2, -1, 0, 1, 2, 3, float("inf")]
+
+    labels = [
+        "<-3%", "-3 to -2%", "-2 to -1%", "-1 to 0%",
+        "0 to 1%", "1 to 2%", "2 to 3%", "3%+"
+    ]
+
+    counts = (
+        pd.cut(returns, bins=edges, labels=labels, right=False)
+        .value_counts()
+    )
+
+    colors = ["#f56b6b"] * 4 + ["#20d89b"] * 4
+
     return [
-        {"label": labels[i], "value": counts[i], "color": colors[i]}
-        for i in range(len(buckets))
+        {"label": label, "value": int(count), "color": color}
+        for label, count, color in zip(labels, counts, colors)
     ]
 
 

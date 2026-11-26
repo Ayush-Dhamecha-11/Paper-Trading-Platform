@@ -31,9 +31,9 @@ def test_short_mark_to_market_equity_is_correct():
 
     positions, cash = apply_sell(positions, cash, "ABC", Decimal("10"), Decimal("100"))
 
-    # 200 margin is locked; spendable cash is 9,800.
-    assert cash == Decimal("9800")
-    assert positions["ABC"].margin_locked == Decimal("200")
+    # 300 margin is locked; spendable cash is 9,700.
+    assert cash == Decimal("9700")
+    assert positions["ABC"].margin_locked == Decimal("300")
 
     short = positions["ABC"]
     current_price = Decimal("80")

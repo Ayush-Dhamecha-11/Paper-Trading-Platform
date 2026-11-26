@@ -118,20 +118,23 @@ function profitLineChartOptions(): ChartOptions<"line"> {
       x: {
         title: {
           display: true,
-          text: "Date",
+          text: "Timeline / Date",
           color: "#b7faff",
           font: { size: 11, weight: 600 },
+          padding: { top: 6, bottom: 2 },
         },
         grid: { display: false },
         ticks: { color: "#8ea2b7", maxRotation: 0, autoSkip: true, font: { size: 10 } },
         border: { display: false },
       },
       y: {
+        grace: "8%",
         title: {
           display: true,
-          text: "Profit",
+          text: "Portfolio Value / Profit (₹)",
           color: "#b7faff",
           font: { size: 11, weight: 600 },
+          padding: { top: 2, bottom: 6 },
         },
         grid: { color: "rgba(148, 163, 184, 0.18)" },
         ticks: {

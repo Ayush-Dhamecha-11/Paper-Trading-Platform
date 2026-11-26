@@ -36,7 +36,11 @@ export { ensureDistinctColors };
 const chartText = "#9fb3c8";
 const chartGrid = "rgba(148, 163, 184, 0.18)";
 
-function sharedChartOptions(title?: string): ChartOptions<"line" | "bar" | "scatter"> {
+function sharedChartOptions(
+  title?: string,
+  xAxisTitle?: string,
+  yAxisTitle?: string
+): ChartOptions<"line" | "bar" | "scatter"> {
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -51,6 +55,7 @@ function sharedChartOptions(title?: string): ChartOptions<"line" | "bar" | "scat
           color: chartText,
           boxWidth: 10,
           usePointStyle: true,
+          padding: 16,
         },
       },
       tooltip: {
@@ -71,11 +76,26 @@ function sharedChartOptions(title?: string): ChartOptions<"line" | "bar" | "scat
     },
     scales: {
       x: {
+        title: {
+          display: Boolean(xAxisTitle),
+          text: xAxisTitle,
+          color: chartText,
+          font: { size: 11, weight: 600 },
+          padding: { top: 6, bottom: 2 },
+        },
         grid: { display: false },
         ticks: { color: chartText },
         border: { display: false },
       },
       y: {
+        grace: "8%",
+        title: {
+          display: Boolean(yAxisTitle),
+          text: yAxisTitle,
+          color: chartText,
+          font: { size: 11, weight: 600 },
+          padding: { top: 2, bottom: 6 },
+        },
         grid: { color: chartGrid },
         ticks: { color: chartText },
         border: { display: false },
@@ -103,12 +123,16 @@ export function AnalyticsChartCard({
   children,
   actions,
   wide = false,
+  bodyStyle,
+  bodyClassName = "",
 }: Readonly<{
   title: string;
   eyebrow: string;
   children: React.ReactNode;
   actions?: React.ReactNode;
   wide?: boolean;
+  bodyStyle?: React.CSSProperties;
+  bodyClassName?: string;
 }>) {
   return (
     <article className={`analytics-chart-card ${wide ? "wide" : ""}`}>
@@ -119,7 +143,9 @@ export function AnalyticsChartCard({
         </div>
         {actions}
       </div>
-      <div className="analytics-chart-body">{children}</div>
+      <div className={`analytics-chart-body ${bodyClassName}`} style={bodyStyle}>
+        {children}
+      </div>
     </article>
   );
 }
@@ -153,15 +179,79 @@ export function BenchmarkComparisonChart({ points }: Readonly<{ points: TimeSeri
     ],
   };
 
-  return <Line data={data} options={sharedChartOptions("Normalized to 100") as ChartOptions<"line">} />;
+  return (
+    <Line
+      data={data}
+      options={{
+        ...(sharedChartOptions(
+          "Normalized to 100",
+          "Timeline / Trading Date",
+          "Rebased Performance Index (Base = 100)"
+        ) as ChartOptions<"line">),
+        plugins: {
+          ...(sharedChartOptions().plugins),
+          tooltip: {
+            ...(sharedChartOptions().plugins?.tooltip),
+            callbacks: {
+              label: (context) => ` ${context.dataset.label}: ${Number(context.parsed.y).toFixed(2)}`,
+            },
+          },
+        },
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: "Timeline / Trading Date",
+              color: chartText,
+              font: { size: 11, weight: 600 },
+              padding: { top: 6, bottom: 2 },
+            },
+            grid: { display: false },
+            ticks: { color: chartText },
+            border: { display: false },
+          },
+          y: {
+            grace: "8%",
+            title: {
+              display: true,
+              text: "Rebased Performance Index (Base = 100)",
+              color: chartText,
+              font: { size: 11, weight: 600 },
+              padding: { top: 2, bottom: 6 },
+            },
+            grid: { color: chartGrid },
+            ticks: {
+              color: chartText,
+              callback: (v) => `${Number(v).toFixed(0)}`,
+            },
+            border: { display: false },
+          },
+        },
+      }}
+    />
+  );
 }
 
-export function PortfolioPnlChart({ points }: Readonly<{ points: TimeSeriesPoint[] }>) {
+export function PortfolioPnlChart({
+  points,
+  xAxisTitle = "Timeline / Trading Date",
+  yAxisTitle = "Portfolio Value Index (Base = 100)",
+  y1AxisTitle = "Cumulative P&L (₹)",
+  dataset1Label = "Portfolio value index",
+  dataset2Label = "P&L",
+}: Readonly<{
+  points: TimeSeriesPoint[];
+  xAxisTitle?: string;
+  yAxisTitle?: string;
+  y1AxisTitle?: string;
+  dataset1Label?: string;
+  dataset2Label?: string;
+}>) {
   const data: ChartData<"line"> = {
     labels: points.map((point) => point.label),
     datasets: [
       {
-        label: "Portfolio value index",
+        label: dataset1Label,
         data: points.map((point) => point.portfolio),
         borderColor: "#24c6dc",
         backgroundColor: "rgba(36, 198, 220, 0.12)",
@@ -172,7 +262,7 @@ export function PortfolioPnlChart({ points }: Readonly<{ points: TimeSeriesPoint
         tension: 0.34,
       },
       {
-        label: "P&L",
+        label: dataset2Label,
         data: points.map((point) => point.pnl ?? 0),
         borderColor: "#f5b942",
         backgroundColor: "rgba(245, 185, 66, 0.12)",
@@ -190,15 +280,148 @@ export function PortfolioPnlChart({ points }: Readonly<{ points: TimeSeriesPoint
       data={data}
       options={{
         ...(sharedChartOptions() as ChartOptions<"line">),
+        plugins: {
+          ...(sharedChartOptions().plugins),
+          tooltip: {
+            ...(sharedChartOptions().plugins?.tooltip),
+            callbacks: {
+              label: (context) => {
+                const val = context.parsed.y ?? 0;
+                if (context.datasetIndex === 0) {
+                  return ` ${context.dataset.label}: ${Number(val).toFixed(2)}`;
+                }
+                return ` ${context.dataset.label}: ₹${Number(val).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+              },
+            },
+          },
+        },
         scales: {
-          y: { grid: { color: chartGrid }, ticks: { color: chartText }, border: { display: false } },
+          y: {
+            grace: "8%",
+            title: {
+              display: true,
+              text: yAxisTitle,
+              color: "#24c6dc",
+              font: { size: 11, weight: 600 },
+              padding: { top: 2, bottom: 6 },
+            },
+            grid: { color: chartGrid },
+            ticks: {
+              color: chartText,
+              callback: (v) => `${Number(v).toFixed(0)}`,
+            },
+            border: { display: false },
+          },
           y1: {
             position: "right",
+            grace: "8%",
+            title: {
+              display: true,
+              text: y1AxisTitle,
+              color: "#f5b942",
+              font: { size: 11, weight: 600 },
+              padding: { top: 2, bottom: 6 },
+            },
             grid: { drawOnChartArea: false },
+            ticks: {
+              color: chartText,
+              callback: (v) => `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`,
+            },
+            border: { display: false },
+          },
+          x: {
+            title: {
+              display: true,
+              text: xAxisTitle,
+              color: chartText,
+              font: { size: 11, weight: 600 },
+              padding: { top: 6, bottom: 2 },
+            },
+            grid: { display: false },
             ticks: { color: chartText },
             border: { display: false },
           },
-          x: { grid: { display: false }, ticks: { color: chartText }, border: { display: false } },
+        },
+      }}
+    />
+  );
+}
+
+export function CumulativeAlphaChart({
+  points,
+  xAxisTitle = "Timeline / Trading Date",
+  yAxisTitle = "Cumulative Alpha (% Outperformance vs NIFTY 50)",
+}: Readonly<{
+  points: TimeSeriesPoint[];
+  xAxisTitle?: string;
+  yAxisTitle?: string;
+}>) {
+  const data: ChartData<"line"> = {
+    labels: points.map((point) => point.label),
+    datasets: [
+      {
+        label: "Cumulative Alpha",
+        data: points.map((point) => point.alpha ?? 0),
+        borderColor: "#20d89b",
+        backgroundColor: "rgba(32, 216, 155, 0.14)",
+        borderWidth: 3,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        fill: true,
+        tension: 0.35,
+      },
+    ],
+  };
+
+  return (
+    <Line
+      data={data}
+      options={{
+        ...(sharedChartOptions() as ChartOptions<"line">),
+        plugins: {
+          ...(sharedChartOptions().plugins),
+          legend: {
+            display: false,
+          },
+          tooltip: {
+            ...(sharedChartOptions().plugins?.tooltip),
+            callbacks: {
+              label: (context) => {
+                const val = context.parsed.y ?? 0;
+                return ` Cumulative Alpha: ${val >= 0 ? "+" : ""}${Number(val).toFixed(2)}%`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: xAxisTitle,
+              color: chartText,
+              font: { size: 11, weight: 600 },
+              padding: { top: 6, bottom: 2 },
+            },
+            grid: { display: false },
+            ticks: { color: chartText },
+            border: { display: false },
+          },
+          y: {
+            grace: "8%",
+            title: {
+              display: true,
+              text: yAxisTitle,
+              color: "#20d89b",
+              font: { size: 11, weight: 600 },
+              padding: { top: 2, bottom: 6 },
+            },
+            grid: { color: chartGrid },
+            ticks: {
+              color: chartText,
+              callback: (v) => `${Number(v) >= 0 ? "+" : ""}${Number(v).toFixed(1)}%`,
+            },
+            border: { display: false },
+          },
         },
       }}
     />
@@ -223,10 +446,14 @@ export function HorizontalBarChart({
   points,
   valueSuffix = "%",
   showTotal = false,
+  xAxisTitle = "Value",
+  yAxisTitle = "Asset / Symbol",
 }: Readonly<{
   points: AllocationPoint[];
   valueSuffix?: string;
   showTotal?: boolean;
+  xAxisTitle?: string;
+  yAxisTitle?: string;
 }>) {
   const coloredPoints = useMemo(() => ensureDistinctColors(points), [points]);
   const rawTotal = coloredPoints.reduce(
@@ -246,7 +473,10 @@ export function HorizontalBarChart({
         label: showTotal ? `Total ${total.toLocaleString("en-IN")}${valueSuffix}` : "Value",
         data: coloredPoints.map((point) => Number(Number(point.value).toFixed(2))),
         backgroundColor: coloredPoints.map((point) => point.color),
-        borderRadius: 8,
+        borderRadius: 6,
+        barThickness: coloredPoints.length <= 5 ? 26 : coloredPoints.length <= 10 ? 22 : 18,
+        maxBarThickness: 30,
+        minBarLength: 6,
       },
     ],
   };
@@ -257,6 +487,11 @@ export function HorizontalBarChart({
       options={{
         ...(sharedChartOptions() as ChartOptions<"bar">),
         indexAxis: "y",
+        interaction: {
+          mode: "index",
+          axis: "y",
+          intersect: false,
+        },
         plugins: {
           ...(sharedChartOptions() as ChartOptions<"bar">).plugins,
           legend: { display: false },
@@ -265,6 +500,39 @@ export function HorizontalBarChart({
             callbacks: {
               label: (context) => ` ${Number(Number(context.parsed.x).toFixed(2)).toLocaleString("en-IN")}${valueSuffix}`,
             },
+          },
+        },
+        scales: {
+          x: {
+            grace: "5%",
+            title: {
+              display: Boolean(xAxisTitle),
+              text: xAxisTitle,
+              color: chartText,
+              font: { size: 11, weight: 600 },
+              padding: { top: 6, bottom: 2 },
+            },
+            grid: { color: chartGrid },
+            ticks: {
+              color: chartText,
+              callback: (v) => `${Number(v).toLocaleString("en-IN")}${valueSuffix}`,
+            },
+            border: { display: false },
+          },
+          y: {
+            title: {
+              display: Boolean(yAxisTitle),
+              text: yAxisTitle,
+              color: chartText,
+              font: { size: 11, weight: 600 },
+              padding: { top: 2, bottom: 6 },
+            },
+            grid: { display: false },
+            ticks: {
+              color: chartText,
+              font: { size: 11, weight: 600 },
+            },
+            border: { display: false },
           },
         },
       }}
@@ -277,29 +545,97 @@ export function DrawdownVolatilityChart({ points }: Readonly<{ points: TimeSerie
     labels: points.map((point) => point.label),
     datasets: [
       {
-        label: "Drawdown %",
+        label: "Peak Drawdown",
         data: points.map((point) => point.drawdown ?? 0),
         borderColor: "#f56b6b",
         backgroundColor: "rgba(245, 107, 107, 0.12)",
         borderWidth: 3,
         pointHoverRadius: 7,
+        yAxisID: "y",
         fill: true,
         tension: 0.35,
       },
       {
-        label: "30D Volatility %",
+        label: "30D Volatility",
         data: points.map((point) => point.volatility ?? 0),
         borderColor: "#8b7cff",
         backgroundColor: "rgba(139, 124, 255, 0.1)",
         borderWidth: 3,
         pointHoverRadius: 7,
+        yAxisID: "y1",
         fill: false,
         tension: 0.35,
       },
     ],
   };
 
-  return <Line data={data} options={sharedChartOptions() as ChartOptions<"line">} />;
+  return (
+    <Line
+      data={data}
+      options={{
+        ...(sharedChartOptions() as ChartOptions<"line">),
+        plugins: {
+          ...(sharedChartOptions().plugins),
+          tooltip: {
+            ...(sharedChartOptions().plugins?.tooltip),
+            callbacks: {
+              label: (context) => {
+                const val = context.parsed.y ?? 0;
+                return ` ${context.dataset.label}: ${Number(val).toFixed(2)}%`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: "Timeline / Trading Date",
+              color: chartText,
+              font: { size: 11, weight: 600 },
+              padding: { top: 6, bottom: 2 },
+            },
+            grid: { display: false },
+            ticks: { color: chartText },
+            border: { display: false },
+          },
+          y: {
+            grace: "8%",
+            title: {
+              display: true,
+              text: "Peak Drawdown (%)",
+              color: "#f56b6b",
+              font: { size: 11, weight: 600 },
+              padding: { top: 2, bottom: 6 },
+            },
+            grid: { color: chartGrid },
+            ticks: {
+              color: chartText,
+              callback: (v) => `${Number(v).toFixed(1)}%`,
+            },
+            border: { display: false },
+          },
+          y1: {
+            position: "right",
+            grace: "8%",
+            title: {
+              display: true,
+              text: "Annualized 30D Volatility (%)",
+              color: "#8b7cff",
+              font: { size: 11, weight: 600 },
+              padding: { top: 2, bottom: 6 },
+            },
+            grid: { drawOnChartArea: false },
+            ticks: {
+              color: chartText,
+              callback: (v) => `${Number(v).toFixed(1)}%`,
+            },
+            border: { display: false },
+          },
+        },
+      }}
+    />
+  );
 }
 
 export function RiskReturnScatter({ points }: Readonly<{ points: StockRiskPoint[] }>) {
@@ -323,14 +659,49 @@ export function RiskReturnScatter({ points }: Readonly<{ points: StockRiskPoint[
         ...(sharedChartOptions() as ChartOptions<"scatter">),
         plugins: {
           ...(sharedChartOptions() as ChartOptions<"scatter">).plugins,
+          legend: { display: false },
           tooltip: {
             ...(sharedChartOptions() as ChartOptions<"scatter">).plugins?.tooltip,
             callbacks: {
               label: (context) => {
                 const stock = points[context.dataIndex];
-                return ` ${stock.ticker}: return ${stock.returnPct}%, volatility ${stock.volatilityPct}%`;
+                return ` ${stock.ticker}: return ${stock.returnPct >= 0 ? "+" : ""}${stock.returnPct}%, volatility ${stock.volatilityPct}%`;
               },
             },
+          },
+        },
+        scales: {
+          x: {
+            grace: "8%",
+            title: {
+              display: true,
+              text: "Annualized Volatility (%) [Risk]",
+              color: chartText,
+              font: { size: 11, weight: 600 },
+              padding: { top: 6, bottom: 2 },
+            },
+            grid: { color: chartGrid },
+            ticks: {
+              color: chartText,
+              callback: (v) => `${Number(v).toFixed(0)}%`,
+            },
+            border: { display: false },
+          },
+          y: {
+            grace: "8%",
+            title: {
+              display: true,
+              text: "Annualized Return (%) [Reward]",
+              color: chartText,
+              font: { size: 11, weight: 600 },
+              padding: { top: 2, bottom: 6 },
+            },
+            grid: { color: chartGrid },
+            ticks: {
+              color: chartText,
+              callback: (v) => `${Number(v) >= 0 ? "+" : ""}${Number(v).toFixed(0)}%`,
+            },
+            border: { display: false },
           },
         },
       }}
@@ -361,7 +732,51 @@ export function TradePnlChart({ tradePnl }: Readonly<{ tradePnl: number[] }>) {
     ],
   };
 
-  return <Line data={data} options={sharedChartOptions() as ChartOptions<"line">} />;
+  return (
+    <Line
+      data={data}
+      options={{
+        ...(sharedChartOptions(
+          undefined,
+          "Trade Sequence (Completed Order #)",
+          "Cumulative Realized P&L (₹)"
+        ) as ChartOptions<"line">),
+        plugins: {
+          ...(sharedChartOptions().plugins),
+          legend: { display: false },
+          tooltip: {
+            ...(sharedChartOptions().plugins?.tooltip),
+            callbacks: {
+              label: (context) => ` Cumulative Realized P&L: ₹${Number(context.parsed.y).toLocaleString("en-IN")}`,
+            },
+          },
+        },
+        scales: {
+          ...(sharedChartOptions(
+            undefined,
+            "Trade Sequence (Completed Order #)",
+            "Cumulative Realized P&L (₹)"
+          ).scales),
+          y: {
+            grace: "8%",
+            title: {
+              display: true,
+              text: "Cumulative Realized P&L (₹)",
+              color: "#20d89b",
+              font: { size: 11, weight: 600 },
+              padding: { top: 2, bottom: 6 },
+            },
+            grid: { color: chartGrid },
+            ticks: {
+              color: chartText,
+              callback: (v) => `₹${Number(v).toLocaleString("en-IN")}`,
+            },
+            border: { display: false },
+          },
+        },
+      }}
+    />
+  );
 }
 
 export function MonthlyReturnsHeatmap({ months }: Readonly<{ months: MonthlyReturn[] }>) {

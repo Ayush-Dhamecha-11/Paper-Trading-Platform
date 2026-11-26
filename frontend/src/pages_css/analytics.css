@@ -181,8 +181,9 @@
 .analytics-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: 1rem;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+  grid-auto-flow: dense;
 }
 
 .analytics-grid .analytics-metric-grid {
@@ -195,8 +196,7 @@
 }
 
 .analytics-grid:has(> .analytics-chart-card:only-child) .analytics-chart-card,
-.analytics-grid > .analytics-chart-card:only-child,
-.analytics-grid > .analytics-chart-card:last-child:nth-child(odd) {
+.analytics-grid > .analytics-chart-card:only-child {
   grid-column: 1 / -1;
 }
 

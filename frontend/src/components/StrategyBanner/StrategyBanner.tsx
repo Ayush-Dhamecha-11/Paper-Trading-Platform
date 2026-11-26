@@ -18,6 +18,7 @@ import {
   areSuggestionsExecutedToday,
   markSuggestionsExecuted,
   isDummySuggestionList,
+  SUGGESTIONS_EXECUTED_KEY,
   type TradeSuggestion,
 } from "../../utils/tradeApi";
 import type { Stock } from "../../data/stocksData";

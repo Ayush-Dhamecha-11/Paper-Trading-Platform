@@ -366,11 +366,29 @@ export default function SimulationPage() {
       },
       scales: {
         x: {
+          title: {
+            display: true,
+            text: "Backtest Trading Date",
+            color: "#9fb3c8",
+            font: { size: 11, weight: 600 },
+            padding: { top: 6, bottom: 2 },
+          },
           grid: { display: false },
           ticks: { color: "#9fb3c8", maxRotation: 0, autoSkip: true, font: { size: 10 } },
           border: { display: false },
         },
         y: {
+          grace: "8%",
+          title: {
+            display: true,
+            text:
+              chartCurveView === "error_loss"
+                ? "Tracking Error Slippage (₹)"
+                : "Portfolio Capital Value (₹)",
+            color: "#9fb3c8",
+            font: { size: 11, weight: 600 },
+            padding: { top: 2, bottom: 6 },
+          },
           grid: { color: "rgba(148, 163, 184, 0.14)" },
           ticks: {
             color: "#9fb3c8",
@@ -381,7 +399,7 @@ export default function SimulationPage() {
         },
       },
     };
-  }, []);
+  }, [chartCurveView]);
 
   return (
     <main className="simulation-page">
